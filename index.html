@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>錆の果て</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "./lib/three.module.min.js" } }</script>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud" hidden>
+  <div id="scope"></div>
+  <div id="vignette"></div>
+  <div id="hurtdirs"></div>
+  <div id="numbers"></div>
+  <div id="cross"><i></i><i></i><i></i><i></i><b></b></div>
+  <div id="marker"><i></i><i></i><i></i><i></i></div>
+  <div id="compass"></div>
+  <div id="clock"><span id="clock-t"></span><small id="clock-s"></small></div>
+  <canvas id="map" width="340" height="340"></canvas>
+  <div id="enemybar"><span></span><div><i></i></div></div>
+  <div id="note" role="status"></div>
+  <div id="extract"><span>脱出まで</span><strong></strong><div><i></i></div></div>
+  <div id="prompt"></div>
+  <div id="action"><span></span><div><i></i></div></div>
+  <div id="feed"></div>
+  <div id="vitals">
+    <div class="bar ap"><i></i><span></span></div>
+    <div class="bar hp"><i></i><span></span></div>
+    <div class="bar st"><i></i></div>
+    <div class="meds"><kbd>Q</kbd> 応急キット <b id="medn"></b> <kbd>Tab</kbd> バッグ <b id="bagn"></b></div>
+  </div>
+  <div id="ammo"><div id="gunname"></div><div><strong id="mag"></strong><span id="res"></span></div><div id="othergun"></div></div>
+</div>
+
+<div id="bag" class="overlay" hidden></div>
+<div id="pause" class="overlay" hidden></div>
+<main id="base" hidden></main>
+<div id="result" class="overlay" hidden></div>
+<div id="tip" hidden></div>
+<noscript>このゲームには JavaScript が必要です。</noscript>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

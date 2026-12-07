@@ -1,0 +1,1 @@
+{ "version": "0.0.1", "configurations": [ { "name": "game", "runtimeExecutable": "node", "runtimeArgs": ["server.mjs", "--no-open"], "port": 5180 } ] }
