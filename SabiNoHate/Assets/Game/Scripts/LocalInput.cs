@@ -57,6 +57,10 @@ namespace SabiNoHate
             command.Aim = mouse.rightButton.isPressed;
             command.Reload = keys.rKey.wasPressedThisFrame;
             command.Heal = keys.qKey.wasPressedThisFrame;
+            command.Dodge = keys.eKey.wasPressedThisFrame;
+            command.Interact = keys.fKey.isPressed;
+            command.Swap = Mathf.Abs(mouse.scroll.ReadValue().y) > 0.01f;
+            command.Number = keys.digit1Key.wasPressedThisFrame ? 1 : keys.digit2Key.wasPressedThisFrame ? 2 : keys.digit3Key.wasPressedThisFrame ? 3 : 0;
             return command;
         }
 

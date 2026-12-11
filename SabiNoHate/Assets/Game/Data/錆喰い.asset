@@ -13,15 +13,115 @@ MonoBehaviour:
   m_Name: "\u9306\u55B0\u3044"
   m_EditorClassIdentifier: SabiNoHate.Game::SabiNoHate.EnemyDefinition
   displayName: "\u9306\u55B0\u3044"
-  health: 1800
+  health: 5200
+  radius: 1.3
   armorMultiplier: 0.3
-  closedCoreMultiplier: 1
+  closedCoreMultiplier: 1.2
   openCoreMultiplier: 2.5
-  sightRange: 45
-  sightAngle: 220
-  chaseSpeed: 5.2
-  chargeSpeed: 16
-  swipeDamage: 24
-  chargeDamage: 42
-  slamDamage: 34
-  slamRadius: 5.5
+  plateHealth: 420
+  poise: 100
+  counter: 1.5
+  stunSeconds: 4
+  sightRange: 34
+  sightAngle: 240
+  leash: 42
+  style: 0
+  speed: 6
+  chargeSpeed: 19
+  keepDistance: 14
+  rest: 0.45
+  maxCombo: 2
+  phaseAt:
+  - 0.55
+  moves:
+  - kind: 0
+    windup: 0.42
+    active: 0.18
+    recover: 0.45
+    minRange: 0
+    maxRange: 4.2
+    cooldown: 0.4
+    weight: 3
+    phase: 0
+    onPhase: -1
+    behind: 0
+    blind: 0
+    opensCore: 0
+    damage: 23
+    count: 1
+    radius: 4.2
+    followUp: 0
+    followChance: 0.55
+  - kind: 1
+    windup: 0.34
+    active: 0.16
+    recover: 0.5
+    minRange: 0
+    maxRange: 4.6
+    cooldown: 2
+    weight: 8
+    phase: 0
+    onPhase: -1
+    behind: 1
+    blind: 0
+    opensCore: 0
+    damage: 28
+    count: 1
+    radius: 4.6
+    followUp: 0
+    followChance: 0
+  - kind: 2
+    windup: 0.85
+    active: 2
+    recover: 0.6
+    minRange: 7
+    maxRange: 30
+    cooldown: 5
+    weight: 3
+    phase: 0
+    onPhase: -1
+    behind: 0
+    blind: 0
+    opensCore: 0
+    damage: 40
+    count: 1
+    radius: 4
+    followUp: 2
+    followChance: 0.35
+  - kind: 3
+    windup: 0.6
+    active: 0.7
+    recover: 1.3
+    minRange: 4
+    maxRange: 14
+    cooldown: 7
+    weight: 2
+    phase: 0
+    onPhase: -1
+    behind: 0
+    blind: 0
+    opensCore: 1
+    damage: 24
+    count: 1
+    radius: 13
+    followUp: 0
+    followChance: 0
+  - kind: 4
+    windup: 0.5
+    active: 0.5
+    recover: 0.4
+    minRange: 8
+    maxRange: 26
+    cooldown: 6
+    weight: 2
+    phase: 0
+    onPhase: -1
+    behind: 0
+    blind: 1
+    opensCore: 0
+    damage: 16
+    count: 4
+    radius: 2
+    followUp: 0
+    followChance: 0
+  scrap: 350

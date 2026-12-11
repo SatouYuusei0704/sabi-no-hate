@@ -10,7 +10,7 @@ namespace SabiNoHate
     public sealed class GameFlow : MonoBehaviour
     {
         [SerializeField] PlayerCharacter player;
-        [SerializeField] RustEater enemy;
+        [SerializeField] Expedition expedition;
 
         /// <summary>自動テスト用。画面のクリックを待たずに始める。</summary>
         public static bool AutoStart;
@@ -19,15 +19,14 @@ namespace SabiNoHate
 
         public GamePhase Phase { get; private set; } = GamePhase.Ready;
         public float PhaseTime { get; private set; }
-        public float FightSeconds { get; private set; }
         public PlayerCharacter Player => player;
-        public RustEater Enemy => enemy;
+        public Expedition Expedition => expedition;
 
         void Start()
         {
             input = player.GetComponent<LocalInput>();
-            player.Died += () => Enter(GamePhase.Lost);
-            enemy.Died += () => Enter(GamePhase.Won);
+            expedition.Lost += () => Enter(GamePhase.Lost);
+            expedition.Won += () => Enter(GamePhase.Won);
             Enter(AutoStart ? GamePhase.Playing : GamePhase.Ready);
         }
 
@@ -45,7 +44,6 @@ namespace SabiNoHate
         void Update()
         {
             PhaseTime += Time.unscaledDeltaTime;
-            if (Phase == GamePhase.Playing) FightSeconds += Time.deltaTime;
             var keys = Keyboard.current;
             var mouse = Mouse.current;
             if (keys == null || mouse == null) return;

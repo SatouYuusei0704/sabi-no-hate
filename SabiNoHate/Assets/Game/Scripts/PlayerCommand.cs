@@ -10,7 +10,9 @@ namespace SabiNoHate
     {
         public Vector2 Move;
         public float Yaw, Pitch;
-        public bool Jump, Sprint, Crouch, Fire, Aim, Reload, Heal;
+        public bool Jump, Sprint, Crouch, Fire, Aim, Reload, Heal, Dodge, Interact, Swap;
+        /// <summary>1〜3 の数字キー。0 は何も押していない。</summary>
+        public int Number;
     }
 
     public interface ICommandSource

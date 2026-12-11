@@ -47,11 +47,22 @@ namespace SabiNoHate.Tests
             Assert.AreEqual(Vector2.zero, recoil.Offset);
         }
 
+        // ---- 敵の判断 ----
+
         static EnemySenses Sees(float distance, float health = 1f) => new() { HasTarget = true, CanSee = true, Distance = distance, HealthRatio = health };
 
-        static EnemyBrain Chasing(float random)
+        static MoveSpec Move(MoveKind kind, float min, float max) => new() { kind = kind, windup = 0.5f, active = 0.3f, recover = 0.4f, minRange = min, maxRange = max, cooldown = 5f };
+
+        static EnemyBrain Brain(float random, params MoveSpec[] moves)
         {
-            var brain = new EnemyBrain(() => random);
+            var definition = ScriptableObject.CreateInstance<EnemyDefinition>();
+            definition.moves = moves;
+            return new EnemyBrain(definition, () => random);
+        }
+
+        static EnemyBrain Chasing(params MoveSpec[] moves)
+        {
+            var brain = Brain(0f, moves);
             brain.Tick(Sees(40f), 0.01f);
             Assert.AreEqual(EnemyState.Alert, brain.State);
             brain.Tick(Sees(40f), EnemyBrain.AlertSeconds);
@@ -59,10 +70,16 @@ namespace SabiNoHate.Tests
             return brain;
         }
 
+        static void Until(EnemyBrain brain, EnemyState state, EnemySenses senses)
+        {
+            for (int i = 0; i < 500 && brain.State != state; i++) brain.Tick(senses, 0.02f);
+            Assert.AreEqual(state, brain.State);
+        }
+
         [Test]
         public void 銃声を聞くと見えていなくても気づく()
         {
-            var brain = new EnemyBrain(() => 0f);
+            var brain = Brain(0f);
             var senses = new EnemySenses { HasTarget = true, Distance = 30f, HealthRatio = 1f };
             brain.Tick(senses, 0.1f);
             Assert.AreEqual(EnemyState.Idle, brain.State);
@@ -74,53 +91,141 @@ namespace SabiNoHate.Tests
         [Test]
         public void 突進が壁にぶつかると炉心が開き_時間がたつと閉じる()
         {
-            var brain = Chasing(0f);
-            brain.Tick(Sees(10f), 0.01f);
-            Assert.AreEqual(EnemyState.ChargeWindup, brain.State);
-            brain.Tick(Sees(10f), brain.ChargeWindupSeconds);
-            Assert.AreEqual(EnemyState.Charge, brain.State);
+            var brain = Chasing(Move(MoveKind.Charge, 6f, 30f));
+            Until(brain, EnemyState.Active, Sees(10f));
             Assert.IsFalse(brain.CoreOpen);
             var wall = Sees(5f);
             wall.HitWall = true;
             brain.Tick(wall, 0.01f);
             Assert.AreEqual(EnemyState.Stunned, brain.State);
             Assert.IsTrue(brain.CoreOpen);
-            brain.Tick(Sees(5f), EnemyBrain.StunSeconds);
+            brain.Tick(Sees(5f), brain.StunSeconds);
             Assert.IsFalse(brain.CoreOpen);
         }
 
         [Test]
-        public void 近いとなぎ払い_攻撃判定は1回だけ出る()
+        public void 背後の攻撃は_背後に回られたときだけ使う()
         {
-            var brain = Chasing(0f);
-            int strikes = 0;
-            brain.Struck += _ => strikes++;
-            brain.Tick(Sees(2f), 0.01f);
-            Assert.AreEqual(EnemyState.Swipe, brain.State);
-            for (float t = 0f; t < EnemyBrain.SwipeSeconds - 0.05f; t += 0.02f) brain.Tick(Sees(2f), 0.02f);
-            Assert.AreEqual(1, strikes);
+            var kick = Move(MoveKind.BackKick, 0f, 5f);
+            kick.behind = true;
+            var brain = Chasing(kick);
+            for (int i = 0; i < 50; i++) brain.Tick(Sees(3f), 0.02f);
+            Assert.AreEqual(EnemyState.Chase, brain.State);
+            var behind = Sees(3f);
+            behind.Behind = true;
+            brain.Tick(behind, 0.02f);
+            Assert.AreEqual(EnemyState.Windup, brain.State);
         }
 
         [Test]
-        public void 叩きつけの後に隙ができる()
+        public void 連続攻撃は上限の回数で止まる()
         {
-            var brain = Chasing(1f);
-            brain.Tick(Sees(8f), 0.01f);
-            Assert.AreEqual(EnemyState.SlamWindup, brain.State);
-            brain.Tick(Sees(8f), brain.SlamWindupSeconds);
-            brain.Tick(Sees(8f), EnemyBrain.SlamAirSeconds);
-            Assert.AreEqual(EnemyState.Recover, brain.State);
-            Assert.IsTrue(brain.CoreOpen);
+            var swipe = Move(MoveKind.Swipe, 0f, 5f);
+            swipe.followUp = MoveKind.Swipe;
+            swipe.followChance = 1f;
+            var brain = Chasing(swipe);
+            int hits = 0;
+            brain.Finished += _ => hits++;
+            Until(brain, EnemyState.Recover, Sees(2f));
+            Assert.AreEqual(2, hits);
         }
 
         [Test]
-        public void 体力が半分を切ると激昂する()
+        public void 体力が減ると段階が進み_決まった技を必ず使う()
         {
-            var brain = Chasing(0f);
-            float calm = brain.ChargeWindupSeconds;
-            brain.Tick(Sees(40f, 0.5f), 0.01f);
-            Assert.IsTrue(brain.Enraged);
-            Assert.Less(brain.ChargeWindupSeconds, calm);
+            var nova = Move(MoveKind.Nova, 0f, 60f);
+            nova.weight = 0f;
+            nova.onPhase = 1;
+            var brain = Chasing(nova);
+            for (int i = 0; i < 50; i++) brain.Tick(Sees(10f), 0.02f);
+            Assert.AreEqual(EnemyState.Chase, brain.State, "体力が多い間は使わない");
+            brain.Tick(Sees(10f, 0.5f), 0.02f);
+            Assert.AreEqual(1, brain.Phase);
+            Assert.AreEqual(MoveKind.Nova, brain.Move.kind);
+        }
+
+        // ---- 戦利品と成長 ----
+
+        static System.Func<float> Dice(int seed) { var r = new System.Random(seed); return () => (float)r.NextDouble(); }
+
+        static WeaponDefinition Gun() => ScriptableObject.CreateInstance<WeaponDefinition>();
+
+        [Test]
+        public void 守護者を倒すほど良い武器が出やすい()
+        {
+            float Average(float luck)
+            {
+                var dice = Dice(5);
+                float sum = 0f;
+                for (int i = 0; i < 4000; i++) sum += (int)LootRoller.RollRarity(luck, Rarity.Common, dice);
+                return sum / 4000f;
+            }
+            Assert.Greater(Average(1.2f), Average(0f) + 0.3f);
+        }
+
+        [Test]
+        public void 希少度の数だけ_重ならない特殊効果が付く()
+        {
+            var dice = Dice(9);
+            var guns = new[] { Gun() };
+            for (int i = 0; i < 300; i++)
+            {
+                var item = LootRoller.RollWeapon(guns, 0.5f, Rarity.Fine, dice);
+                Assert.GreaterOrEqual(item.Rarity, Rarity.Fine);
+                Assert.AreEqual((int)item.Rarity, item.Affixes.Length);
+                CollectionAssert.AllItemsAreUnique(System.Array.ConvertAll(item.Affixes, a => a.Stat));
+            }
+        }
+
+        [Test]
+        public void 控えの武器の特殊効果も効き_手放すと消える()
+        {
+            var kit = new Loadout(new WeaponItem(Gun(), Rarity.Fine, Element.None, new Modifier(Stat.MaxHealth, 20f)));
+            Assert.AreEqual(120f, kit.MaxHealth);
+            Assert.IsNull(kit.Equip(new WeaponItem(Gun(), Rarity.Fine, Element.Fire, new Modifier(Stat.Magazine, 0.5f))), "空きがあれば何も落とさない");
+            Assert.AreEqual(120f, kit.MaxHealth);
+            Assert.AreEqual(45, kit.Weapon.Ammo.MagazineSize);
+            kit.Select(0);
+            Assert.IsNotNull(kit.Equip(new WeaponItem(Gun(), Rarity.Common, Element.None)));
+            Assert.AreEqual(100f, kit.MaxHealth);
+        }
+
+        [Test]
+        public void 錆片でレベルが上がり_倒れると半分落とす()
+        {
+            var kit = new Loadout(new WeaponItem(Gun(), Rarity.Common, Element.None));
+            Assert.IsFalse(kit.LevelUp());
+            kit.AddScrap(kit.LevelCost + 100);
+            Assert.IsTrue(kit.LevelUp());
+            Assert.AreEqual(2, kit.Level);
+            Assert.AreEqual(50, kit.Fall());
+            Assert.AreEqual(1, kit.Level);
+            Assert.AreEqual(50, kit.Scrap);
+        }
+
+        [Test]
+        public void 強化の候補は3つとも違い_選ぶと効く()
+        {
+            var kit = new Loadout(new WeaponItem(Gun(), Rarity.Common, Element.None));
+            kit.AddOffer(Power.Offer(kit.Powers, Dice(3)));
+            var offer = kit.Offer;
+            CollectionAssert.AllItemsAreUnique(offer);
+            Assert.IsTrue(kit.Choose(1));
+            Assert.IsNull(kit.Offer);
+            var gained = offer[1].Modifiers[0];
+            Assert.AreEqual(gained.Amount, kit.Stats[gained.Stat], 0.001f);
+        }
+
+        [Test]
+        public void 嵐は中央へ縮み_鐘を鳴らすとすぐに閉じる()
+        {
+            var plan = new StormPlan(new Vector2(20f, 0f));
+            Assert.AreEqual(StormPlan.StartRadius, plan.At(0f).radius);
+            Assert.AreEqual(StormPlan.MiddleRadius, plan.At(StormPlan.FirstEnd + 1f).radius, 0.01f);
+            Assert.AreEqual(StormPlan.FinalRadius, plan.At(StormPlan.SecondEnd + 1f).radius, 0.01f);
+            plan.Hurry(60f);
+            Assert.AreEqual(StormPlan.StartRadius, plan.At(60f).radius, 0.01f);
+            Assert.AreEqual(StormPlan.FinalRadius, plan.At(75f).radius, 0.01f);
         }
     }
 }

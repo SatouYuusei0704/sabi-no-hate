@@ -6,10 +6,11 @@ namespace SabiNoHate
     /// <summary>効果音。今は計算で作った仮の音を使う。あとで録音した音に差し替える。</summary>
     public sealed class Sound : MonoBehaviour
     {
-        const int Rate = 44100, VoiceCount = 20;
+        const int Rate = 44100, VoiceCount = 28;
         static Sound instance;
 
-        public static AudioClip Shot, Hit, WeakHit, Step, Reload, Click, Hurt, Roar, Growl, ChargeUp, Crash, Slam, Swing, Vent;
+        public static AudioClip Shot, Hit, WeakHit, Step, Reload, Click, Hurt, Roar, Growl, ChargeUp, Crash, Slam, Swing, Vent,
+            Boom, Crack, Explosion, Dodge, Pickup, Drop, Legend, ChestOpen, LevelUp, Beam, Nova, PlateBreak, Bell;
 
         readonly AudioSource[] voices = new AudioSource[VoiceCount];
         int next;
@@ -67,6 +68,21 @@ namespace SabiNoHate
             Slam = Make("叩きつけ", 1f, 0.1f, t => (Hiss() * 0.9f + Sine(44f, t) * 1.5f) * Mathf.Exp(-t * 5.5f));
             Swing = Make("なぎ払い", 0.3f, 0.2f, t => Hiss() * Mathf.Sin(Mathf.Clamp01(t / 0.3f) * Mathf.PI));
             Vent = Make("炉心の開放", 1.4f, 0.7f, t => Hiss() * 0.6f * Mathf.Clamp01(t * 12f) * Mathf.Exp(-t * 2.2f));
+
+            float Chime(float t, float start, float hz, float fade) => t < start ? 0f : (Sine(hz, t - start) + Sine(hz * 2f, t - start) * 0.3f) * Mathf.Exp(-(t - start) * fade);
+            Boom = Make("散弾の銃声", 0.45f, 0.3f, t => Hiss() * Mathf.Exp(-t * 15f) + Sine(95f * Mathf.Exp(-t * 8f), t) * 1.3f * Mathf.Exp(-t * 11f));
+            Crack = Make("狙撃の銃声", 0.5f, 0.6f, t => Hiss() * (Mathf.Exp(-t * 40f) + 0.3f * Mathf.Exp(-t * 7f)) + Sine(210f * Mathf.Exp(-t * 10f), t) * Mathf.Exp(-t * 13f));
+            Explosion = Make("爆発", 1.1f, 0.14f, t => (Hiss() * 1.1f + Sine(58f * Mathf.Exp(-t * 1.5f), t)) * Mathf.Exp(-t * 4.5f));
+            Dodge = Make("回避", 0.25f, 0.3f, t => Hiss() * Mathf.Sin(Mathf.Clamp01(t / 0.25f) * Mathf.PI));
+            Pickup = Make("錆片", 0.2f, 1f, t => Chime(t, 0f, 1050f, 22f) + Chime(t, 0.05f, 1570f, 22f));
+            Drop = Make("武器が出た", 0.5f, 1f, t => Chime(t, 0f, 523f, 9f) + Chime(t, 0.08f, 784f, 9f));
+            Legend = Make("伝説の武器", 1.6f, 1f, t => Chime(t, 0f, 523f, 3f) + Chime(t, 0.1f, 659f, 3f) + Chime(t, 0.2f, 784f, 3f) + Chime(t, 0.3f, 1047f, 2.5f));
+            ChestOpen = Make("箱が開く", 0.5f, 0.35f, t => (Hiss() * 0.7f + Saw(70f + 60f * t, t) * 0.5f) * Mathf.Exp(-t * 7f));
+            LevelUp = Make("強化", 0.9f, 1f, t => Chime(t, 0f, 440f, 5f) + Chime(t, 0.09f, 660f, 5f) + Chime(t, 0.18f, 880f, 4f));
+            Beam = Make("光線", 2.2f, 0.4f, t => (Saw(110f + 40f * t, t) * 0.5f + Sine(440f + 220f * t, t) * 0.4f + Hiss() * 0.2f) * Mathf.Clamp01(t * 3f));
+            Nova = Make("大爆発の予兆", 3.2f, 0.3f, t => (Mathf.Sin(2f * Mathf.PI * (50f * t + 45f * t * t)) + Hiss() * 0.3f) * Mathf.Clamp01(t / 2.5f));
+            PlateBreak = Make("装甲が壊れる", 0.6f, 0.8f, t => (Hiss() + Sine(1720f, t) * 0.4f + Sine(2310f, t) * 0.3f) * Mathf.Exp(-t * 9f));
+            Bell = Make("鐘", 2.4f, 0.8f, t => (Sine(196f, t) + Sine(392f, t) * 0.5f + Sine(523f, t) * 0.35f + Sine(1046f, t) * 0.15f) * Mathf.Exp(-t * 1.8f));
         }
 
         /// <param name="brightness">1 に近いほど高い音を残す</param>

@@ -13,13 +13,20 @@ MonoBehaviour:
   m_Name: "\u5EC3\u6750\u30E9\u30A4\u30D5\u30EB"
   m_EditorClassIdentifier: SabiNoHate.Game::SabiNoHate.WeaponDefinition
   displayName: "\u5EC3\u6750\u30E9\u30A4\u30D5\u30EB"
+  kind: 0
   damage: 22
+  pellets: 1
+  automatic: 1
   roundsPerMinute: 600
   magazine: 30
-  reserve: 150
+  reserve: 270
   reloadSeconds: 2
   hipSpread: 1.7
   aimSpread: 0.15
   recoil: 0.75
+  aimView: 52
+  moveScale: 1
+  stagger: 1
+  buildup: 2.5
   range: 120
   noiseRadius: 70
