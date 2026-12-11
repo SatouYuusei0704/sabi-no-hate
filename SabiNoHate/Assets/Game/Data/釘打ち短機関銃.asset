@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c50e96f5a92b1754e83d4c0519d9004a, type: 3}
+  m_Name: "\u91D8\u6253\u3061\u77ED\u6A5F\u95A2\u9283"
+  m_EditorClassIdentifier: SabiNoHate.Game::SabiNoHate.WeaponDefinition
+  displayName: "\u91D8\u6253\u3061\u77ED\u6A5F\u95A2\u9283"
+  kind: 1
+  damage: 16
+  pellets: 1
+  automatic: 1
+  roundsPerMinute: 850
+  magazine: 36
+  reserve: 324
+  reloadSeconds: 1.6
+  hipSpread: 1.9
+  aimSpread: 0.5
+  recoil: 0.5
+  aimView: 58
+  moveScale: 1.06
+  stagger: 0.7
+  buildup: 2.2
+  range: 70
+  noiseRadius: 70
