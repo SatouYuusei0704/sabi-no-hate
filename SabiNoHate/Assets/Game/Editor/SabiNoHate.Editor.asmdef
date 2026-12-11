@@ -1,0 +1,1 @@
+{ "name": "SabiNoHate.Editor", "rootNamespace": "SabiNoHate.EditorTools", "references": ["SabiNoHate.Game", "Unity.AI.Navigation", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"], "includePlatforms": ["Editor"] }
