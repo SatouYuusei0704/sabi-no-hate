@@ -227,5 +227,39 @@ namespace SabiNoHate.Tests
             Assert.AreEqual(StormPlan.StartRadius, plan.At(60f).radius, 0.01f);
             Assert.AreEqual(StormPlan.FinalRadius, plan.At(75f).radius, 0.01f);
         }
+
+        // ---- 難易度 ----
+
+        [Test]
+        public void 難易度は段階で選べ_1つ変えるとカスタムになる()
+        {
+            var normal = Difficulty.Parse("");
+            Assert.AreEqual("ふつう", normal.Name);
+            Assert.AreEqual("むずかしい", normal.Step(1).Name);
+            Assert.AreEqual("やさしい", normal.Step(-1).Step(-1).Name);
+            var custom = new Difficulty(110, 100, 100, 100);
+            Assert.AreEqual(Difficulty.CustomName, custom.Name);
+            Assert.AreEqual("ふつう", custom.Step(1).Name);
+            Assert.AreEqual(custom.ToString(), Difficulty.Parse(custom.ToString()).ToString());
+            Assert.AreEqual("ふつう", Difficulty.Parse("1,x,3,4").Name, "壊れた保存は、ふつうとして読む");
+            Assert.AreEqual(30, new Difficulty(-50, 0, 0, 0).Health);
+        }
+
+        [Test]
+        public void 激しさを変えても_隠れる時間が要る大技は縮まない()
+        {
+            float Windup(int onPhase, float pace)
+            {
+                var move = Move(MoveKind.Nova, 0f, 60f);
+                move.onPhase = onPhase;
+                var brain = Brain(0f, move);
+                brain.Pace = pace;
+                Until(brain, EnemyState.Windup, Sees(10f));
+                return brain.WindupSeconds;
+            }
+            Assert.AreEqual(0.5f, Windup(0, 1.5f), 0.001f);
+            Assert.AreEqual(1f, Windup(0, 0.5f), 0.001f);
+            Assert.AreEqual(0.5f / 1.2f, Windup(-1, 1.5f), 0.001f);
+        }
     }
 }

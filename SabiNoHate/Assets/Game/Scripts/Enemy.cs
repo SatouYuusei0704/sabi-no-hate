@@ -22,7 +22,7 @@ namespace SabiNoHate
         NavMeshAgent agent;
         PlayerCharacter target;
         Vector3 direction, leap, home;
-        float maxHealth, damageScale = 1f, poise, poiseLimit, calm, decoyLeft, beamHitWait, circleSide = 1f, circleWait;
+        float baseHealth, healthScale = 1f, damageScale = 1f, poise, poiseLimit, calm, decoyLeft, beamHitWait, circleSide = 1f, circleWait;
         float burnLeft, burnPerSecond, frostLeft;
         int shots;
         bool heard, hitWall, moveDone;
@@ -35,7 +35,8 @@ namespace SabiNoHate
         public Element Weakness => Elements.WeaknessOf(Element);
         public bool IsDecoy { get; private set; }
         public float Health { get; private set; }
-        public float HealthRatio => Health / maxHealth;
+        float MaxHealth => baseHealth * healthScale;
+        public float HealthRatio => Health / MaxHealth;
         public bool Alive => Health > 0f;
         public bool Shielded => pylons.Count > 0;
         public IReadOnlyList<Pylon> Pylons => pylons;
@@ -66,7 +67,9 @@ namespace SabiNoHate
         {
             Element = element;
             IsDecoy = decoy;
-            maxHealth = Health = decoy ? 1f : definition.health * (1f + 0.22f * level);
+            healthScale = decoy ? 1f : Difficulty.Current.HealthScale;
+            baseHealth = decoy ? 1f : definition.health * (1f + 0.22f * level);
+            Health = MaxHealth;
             damageScale = (decoy ? 0.45f : 1f) * (1f + 0.1f * level);
             poiseLimit = definition.poise;
             decoyLeft = DecoySeconds;
@@ -95,6 +98,7 @@ namespace SabiNoHate
             if (IsDecoy && Alive && (decoyLeft -= dt) <= 0f) { Vanish(); return; }
             if (Alive)
             {
+                ApplyDifficulty();
                 TickStatus(dt);
                 if (!Alive) return;
                 target = NearestPlayer();
@@ -118,6 +122,17 @@ namespace SabiNoHate
             else Brain.Tick(default, dt);
             if (shell != null) shell.Rotate(0f, 40f * dt, 0f);
             body.Animate(Brain, agent.enabled ? agent.velocity.magnitude : 0f, dt);
+        }
+
+        /// <summary>途中で難しさが変わっても、残りの割合は変えない。</summary>
+        void ApplyDifficulty()
+        {
+            Brain.Pace = Difficulty.Current.PaceScale;
+            float scale = Difficulty.Current.HealthScale;
+            if (IsDecoy || scale == healthScale) return;
+            float ratio = HealthRatio;
+            healthScale = scale;
+            Health = MaxHealth * ratio;
         }
 
         /// <summary>生きているプレイヤーのうち、いちばん近い相手を狙う(協力プレイでも同じ)。</summary>
@@ -159,7 +174,7 @@ namespace SabiNoHate
                 case EnemyState.Idle:
                     agent.SetDestination(home);
                     if (agent.velocity.sqrMagnitude > 0.2f) Turn(Flat(agent.velocity), 200f, dt);
-                    if (!IsDecoy) Health = Mathf.Min(maxHealth, Health + maxHealth * 0.01f * dt);
+                    if (!IsDecoy) Health = Mathf.Min(MaxHealth, Health + MaxHealth * 0.01f * dt);
                     break;
                 case EnemyState.Alert:
                     Turn(to, 300f, dt);
@@ -459,7 +474,7 @@ namespace SabiNoHate
                 Vector3 side = Quaternion.Euler(0f, start + 360f / move.count * i, 0f) * Vector3.forward * move.radius;
                 if (!NavMesh.SamplePosition(transform.position + side, out var spot, 6f, NavMesh.AllAreas)) continue;
                 var pylon = Instantiate(Catalog.Current.Pylon, Flat(spot.position), Quaternion.identity);
-                pylon.Setup(this, maxHealth * 0.045f, Element);
+                pylon.Setup(this, MaxHealth * 0.045f, Element);
                 pylons.Add(pylon);
             }
             if (pylons.Count == 0 || shell != null) return;
@@ -550,9 +565,9 @@ namespace SabiNoHate
             Sound.Play(Sound.Explosion, transform.position, 0.8f);
             switch (element)
             {
-                case Element.Fire: burnLeft = 6f; burnPerSecond = maxHealth * 0.009f; break;
+                case Element.Fire: burnLeft = 6f; burnPerSecond = MaxHealth * 0.009f; break;
                 case Element.Frost: frostLeft = 8f; break;
-                case Element.Shock: AddPoise(poiseLimit * 0.45f); Lose(maxHealth * 0.015f, false); break;
+                case Element.Shock: AddPoise(poiseLimit * 0.45f); Lose(MaxHealth * 0.015f, false); break;
             }
         }
 

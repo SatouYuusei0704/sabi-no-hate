@@ -34,6 +34,8 @@ namespace SabiNoHate
         public float StateTime { get; private set; }
         public MoveSpec Move { get; private set; }
         public int Phase { get; private set; }
+        /// <summary>攻撃の激しさ(1 がふつう)。大きいほど次の攻撃までが短い。</summary>
+        public float Pace { get; set; } = 1f;
         public float WindupSeconds { get; private set; }
         public float StunSeconds { get; private set; }
         public bool CoreOpen => State == EnemyState.Stunned || (State == EnemyState.Recover && Move.opensCore);
@@ -63,8 +65,8 @@ namespace SabiNoHate
         {
             StateTime += dt;
             if (State == EnemyState.Dead) return;
-            rest -= dt;
-            for (int i = 0; i < cooldowns.Length; i++) cooldowns[i] -= dt;
+            rest -= dt * Pace;
+            for (int i = 0; i < cooldowns.Length; i++) cooldowns[i] -= dt * Pace;
             unseen = senses.CanSee ? 0f : unseen + dt;
 
             if (!senses.HasTarget || (senses.TooFar && State is EnemyState.Alert or EnemyState.Chase))
@@ -152,7 +154,9 @@ namespace SabiNoHate
         {
             Move = move;
             cooldowns[Array.IndexOf(definition.moves, move)] = move.cooldown * (Phase > 0 ? 0.75f : 1f);
-            WindupSeconds = move.onPhase >= 0 ? move.windup : move.windup * tempo;
+            // 避けられなくならないように、予備動作を縮めるのは 1.2 倍の速さまで。隠れる時間が要る大技は縮めない
+            bool special = move.onPhase >= 0;
+            WindupSeconds = move.windup * (special ? 1f : tempo) / Math.Min(Pace, special ? 1f : 1.2f);
             Enter(EnemyState.Windup);
         }
 

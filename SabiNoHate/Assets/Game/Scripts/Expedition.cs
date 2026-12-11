@@ -36,7 +36,7 @@ namespace SabiNoHate
         public int Slain { get; private set; }
         public int Falls { get; private set; }
         /// <summary>戦利品の良さ。守護者を倒すほど上がる。</summary>
-        public float Luck => 0.3f * Slain;
+        public float Luck => 0.3f * Slain + Difficulty.Current.LuckBonus;
         public float RespawnLeft => fallen != null ? respawnLeft : 0f;
         public Chest Supply { get; private set; }
         public IReadOnlyList<Enemy> Guardians => guardians;

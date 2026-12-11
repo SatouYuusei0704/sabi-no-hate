@@ -15,6 +15,7 @@ namespace SabiNoHate
 
         public static void Burst(Vector3 at, int total)
         {
+            total = Mathf.RoundToInt(total * Difficulty.Current.ScrapScale);
             int pieces = Mathf.Clamp(total / 25, 1, 9);
             for (int i = 0; i < pieces; i++)
             {

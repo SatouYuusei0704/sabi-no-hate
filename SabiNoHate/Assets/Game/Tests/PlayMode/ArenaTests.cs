@@ -2,6 +2,8 @@ using System.Collections;
 using System.IO;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
@@ -30,6 +32,7 @@ namespace SabiNoHate.Tests
         [UnitySetUp]
         public IEnumerator Load()
         {
+            Difficulty.Current = Difficulty.Presets[1].values; // 手元の設定に左右されないようにする
             GameFlow.AutoStart = true;
             Time.captureDeltaTime = 1f / 60f;
             Random.InitState(1);
@@ -44,6 +47,7 @@ namespace SabiNoHate.Tests
         [TearDown]
         public void Restore()
         {
+            Difficulty.Current = null;
             GameFlow.AutoStart = false;
             Time.captureDeltaTime = 0f;
         }
@@ -292,6 +296,74 @@ namespace SabiNoHate.Tests
         }
 
         [UnityTest]
+        public IEnumerator 開始画面の矢印キーで難易度を変えられ_次の回にも残る()
+        {
+            Difficulty.Current = null;
+            var saved = Difficulty.Current;
+            // 画面が手前にないテスト中でも、キーの入力を受け付けるようにする
+            var settings = InputSystem.settings;
+            var (background, editor) = (settings.backgroundBehavior, settings.editorInputBehaviorInPlayMode);
+            settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            var keys = InputSystem.AddDevice<Keyboard>();
+            var mouse = InputSystem.AddDevice<Mouse>();
+            InputSystem.EnableDevice(keys);
+            InputSystem.EnableDevice(mouse);
+            IEnumerator Press(Key key)
+            {
+                InputSystem.QueueStateEvent(keys, new KeyboardState(key));
+                yield return null;
+                InputSystem.QueueStateEvent(keys, new KeyboardState());
+                yield return null;
+            }
+            try
+            {
+                Difficulty.Choose(Difficulty.Presets[1].values);
+                GameFlow.AutoStart = false;
+                yield return SceneManager.LoadSceneAsync("Arena");
+                yield return null;
+                while (Options.Selected != 0) Options.Select(1);
+                yield return Press(Key.RightArrow);
+                Assert.AreEqual("むずかしい", Difficulty.Current.Name);
+                yield return Press(Key.DownArrow);
+                yield return Press(Key.LeftArrow);
+                Assert.AreEqual(120, Difficulty.Current.Health);
+                Assert.AreEqual(Difficulty.CustomName, Difficulty.Current.Name);
+                Difficulty.Current = null; // 保存したものを読み直す
+                Assert.AreEqual("120,130,110,100", Difficulty.Current.ToString());
+                player = Object.FindFirstObjectByType<PlayerCharacter>();
+                Shot("13_custom");
+            }
+            finally
+            {
+                Options.Select(-Options.Selected);
+                Difficulty.Choose(saved);
+                (settings.backgroundBehavior, settings.editorInputBehaviorInPlayMode) = (background, editor);
+                InputSystem.RemoveDevice(keys);
+                InputSystem.RemoveDevice(mouse);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator 難易度は途中で変えてもすぐ効く()
+        {
+            var enemy = Duel(Catalog.Current.Guardians[0], Element.Fire);
+            float full = enemy.Health;
+            enemy.ApplyDamage(new DamageInfo(full * 0.5f, enemy.transform.position, Vector3.forward));
+            float ratio = enemy.HealthRatio;
+            Difficulty.Current = new Difficulty(200, 50, 120, 100);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(ratio, enemy.HealthRatio, 0.01f);
+            Assert.AreEqual(full * 2f * ratio, enemy.Health, full * 0.02f);
+            Assert.AreEqual(1.2f, enemy.Brain.Pace, 0.001f);
+            yield return Seconds(2.2f); // 再開直後の無敵が切れるまで
+            float before = player.Health;
+            Assert.IsTrue(player.TakeHit(20f, Vector3.forward, Element.None));
+            Assert.AreEqual(10f, before - player.Health, 0.01f);
+        }
+
+        [UnityTest]
         public IEnumerator 装甲は撃ち続けると壊れる()
         {
             var enemy = Duel(Catalog.Current.Guardians[0], Element.Fire);
@@ -335,6 +407,21 @@ namespace SabiNoHate.Tests
         // ---- 自動操作で戦わせて、難しさの目安を測る ----
 
         string last = "";
+
+        [UnityTest, Timeout(600000)]
+        public IEnumerator 難易度ごとに守護者と戦う([Values(0, 2, 3)] int preset, [Values(0.5f, 1f)] float skill)
+        {
+            Difficulty.Current = Difficulty.Presets[preset].values;
+            int wins = 0;
+            for (int i = 0; i < 6; i++)
+            {
+                Random.InitState(i);
+                var enemy = Duel(Catalog.Current.Guardians[i % 3], Element.Fire);
+                yield return Fight(enemy, skill, 240f, "6" + preset + "_" + enemy.Definition.displayName);
+                if (!enemy.Alive) wins++;
+            }
+            Debug.Log($"[ArenaTests] 集計 {Difficulty.Current.Name} 腕前 {skill:0.0#}: {wins} / 6 勝");
+        }
 
         IEnumerator Fight(Enemy enemy, float skill, float limit, string name)
         {

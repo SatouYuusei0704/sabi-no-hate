@@ -152,8 +152,8 @@ namespace SabiNoHate
             banner = Label(transform, "出来事", Half, new Vector2(0f, 310f), new Vector2(1400f, 70f), 46, TextAnchor.MiddleCenter);
             bannerDetails = Label(transform, "出来事の説明", Half, new Vector2(0f, 260f), new Vector2(1400f, 40f), 25, TextAnchor.MiddleCenter);
             shade = Fill("暗幕", new Color(0.04f, 0.03f, 0.02f, 0.78f));
-            title = Label(transform, "見出し", Half, new Vector2(0f, 330f), new Vector2(1400f, 110f), 76, TextAnchor.MiddleCenter);
-            details = Label(transform, "説明", Half, new Vector2(0f, -60f), new Vector2(1500f, 640f), 26, TextAnchor.MiddleCenter);
+            title = Label(transform, "見出し", Half, new Vector2(0f, 440f), new Vector2(1400f, 110f), 76, TextAnchor.MiddleCenter);
+            details = Label(transform, "説明", Half, new Vector2(0f, -70f), new Vector2(1500f, 860f), 26, TextAnchor.MiddleCenter);
             details.lineSpacing = 1.25f;
         }
 
@@ -312,7 +312,6 @@ namespace SabiNoHate
             bool show = ended ? flow.PhaseTime >= 1.5f : phase != GamePhase.Playing;
             shade.enabled = title.enabled = details.enabled = show;
             if (!show) return;
-            string sensitivity = $"マウス感度 {LocalInput.Sensitivity:0.00}(← → キーで変更)";
             string controls = "移動 WASD    走る Shift    跳ぶ Space    しゃがむ Ctrl / C    <color=#FFBD33>回避 E</color>\n"
                 + "撃つ 左クリック    構える 右クリック    リロード R    回復 Q    拾う・使う F    武器の切り替え 1 / 2 / ホイール\n\n";
             switch (phase)
@@ -323,11 +322,11 @@ namespace SabiNoHate
                         + $"今夜の主の弱点は {Tint(Elements.Color(Elements.WeaknessOf(run.KingElement)), Elements.Name(Elements.WeaknessOf(run.KingElement)))}\n\n"
                         + "地図の印    赤 守護者    黄 戦利品    緑 補給所    紫 主を呼ぶ鐘\n"
                         + "敵は炉心が弱点。攻撃の直前に炉心を撃つか、突進を壁にぶつけると大きく崩れる\n\n"
-                        + controls + sensitivity + "\n\n画面をクリックして開始";
+                        + controls + OptionRows() + "\n画面をクリックして開始";
                     break;
                 case GamePhase.Paused:
                     title.text = "一時停止";
-                    details.text = controls + sensitivity + "\n\nクリックで再開    R でやり直す    F10 で終了";
+                    details.text = controls + OptionRows() + "\nクリックで再開    R でやり直す    F10 で終了";
                     break;
                 case GamePhase.Won:
                     title.text = "主を討伐した";
@@ -340,10 +339,21 @@ namespace SabiNoHate
             }
         }
 
+        static string OptionRows()
+        {
+            var text = new StringBuilder("<color=#B8AFA0>設定    ↑ ↓ で選び、← → で変更</color>\n");
+            for (int i = 0; i < Options.Rows.Length; i++)
+            {
+                string row = $"{Options.Rows[i].name}    ◀  {Options.Rows[i].value()}  ▶";
+                text.Append(i == Options.Selected ? Tint(Gold, row) : row).Append('\n');
+            }
+            return text.ToString();
+        }
+
         string Result()
         {
             var kit = player.Loadout;
-            var text = new StringBuilder($"{(int)run.Time / 60}分{(int)run.Time % 60:00}秒    守護者 {run.Slain} 体    レベル {kit.Level}    倒れた回数 {run.Falls}\n\n");
+            var text = new StringBuilder($"{(int)run.Time / 60}分{(int)run.Time % 60:00}秒    守護者 {run.Slain} 体    レベル {kit.Level}    倒れた回数 {run.Falls}\n難易度 {Difficulty.Current.Name}\n\n");
             foreach (var w in kit.Weapons) if (w != null) text.Append(Tint(Rarities.Color(w.Rarity), w.Name)).Append("    ");
             text.Append('\n');
             foreach (var p in kit.Powers) text.Append("◆").Append(p.Name).Append("  ");

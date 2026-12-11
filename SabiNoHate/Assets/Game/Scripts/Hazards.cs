@@ -152,7 +152,7 @@ namespace SabiNoHate
             foreach (var player in PlayerCharacter.All)
             {
                 Vector3 to = player.transform.position - transform.position;
-                if (player.Grounded && new Vector2(to.x, to.z).magnitude < radius) player.Drain(damagePerSecond * 0.5f);
+                if (player.Grounded && new Vector2(to.x, to.z).magnitude < radius) player.Drain(damagePerSecond * 0.5f * Difficulty.Current.AttackScale);
             }
         }
     }

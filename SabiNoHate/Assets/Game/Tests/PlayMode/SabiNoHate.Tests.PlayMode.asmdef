@@ -1,1 +1,1 @@
-{ "name": "SabiNoHate.Tests.PlayMode", "references": ["SabiNoHate.Game", "UnityEngine.TestRunner", "UnityEditor.TestRunner"], "overrideReferences": true, "precompiledReferences": ["nunit.framework.dll"], "autoReferenced": false, "defineConstraints": ["UNITY_INCLUDE_TESTS"] }
+{ "name": "SabiNoHate.Tests.PlayMode", "references": ["SabiNoHate.Game", "Unity.InputSystem", "UnityEngine.TestRunner", "UnityEditor.TestRunner"], "overrideReferences": true, "precompiledReferences": ["nunit.framework.dll"], "autoReferenced": false, "defineConstraints": ["UNITY_INCLUDE_TESTS"] }

@@ -171,7 +171,7 @@ namespace SabiNoHate
             shockLeft -= dt;
             if (burnLeft <= 0f || !Alive || (burnTick -= dt) > 0f) return;
             burnTick = 0.5f;
-            Drain(MaxHealth * 0.013f);
+            Drain(MaxHealth * 0.013f * Difficulty.Current.AttackScale);
         }
 
         void UseItems(in PlayerCommand command, float dt)
@@ -374,7 +374,7 @@ namespace SabiNoHate
                 case Element.Frost: chillLeft = 2.5f; break;
                 case Element.Shock: shockLeft = 1.5f; break;
             }
-            ApplyDamage(new DamageInfo(damage, Chest, push.normalized));
+            ApplyDamage(new DamageInfo(damage * Difficulty.Current.AttackScale, Chest, push.normalized));
             Push(push);
             return true;
         }

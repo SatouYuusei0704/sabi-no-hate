@@ -52,8 +52,10 @@ namespace SabiNoHate
             {
                 case GamePhase.Ready:
                 case GamePhase.Paused:
-                    if (keys.leftArrowKey.wasPressedThisFrame) LocalInput.Sensitivity -= 0.05f;
-                    if (keys.rightArrowKey.wasPressedThisFrame) LocalInput.Sensitivity += 0.05f;
+                    if (keys.leftArrowKey.wasPressedThisFrame) Options.Change(-1);
+                    if (keys.rightArrowKey.wasPressedThisFrame) Options.Change(1);
+                    if (keys.upArrowKey.wasPressedThisFrame) Options.Select(-1);
+                    if (keys.downArrowKey.wasPressedThisFrame) Options.Select(1);
                     if (mouse.leftButton.wasPressedThisFrame) Enter(GamePhase.Playing);
                     else if (Phase == GamePhase.Paused && keys.rKey.wasPressedThisFrame) Restart();
                     else if (Phase == GamePhase.Paused && keys.f10Key.wasPressedThisFrame) Application.Quit();
