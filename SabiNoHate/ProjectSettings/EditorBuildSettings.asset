@@ -8,5 +8,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Game/Scenes/Arena.unity
     guid: 24670eca3eaae9943ab782ea63edffb7
+  - enabled: 1
+    path: Assets/Game/Scenes/Dungeon.unity
+    guid: f94fef1e254ffb4468cb30a9ad7c07ae
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0

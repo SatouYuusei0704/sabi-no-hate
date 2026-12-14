@@ -12,13 +12,17 @@ namespace SabiNoHate.Tests
         readonly Enemy enemy;
         readonly ArenaTests.ScriptedInput input;
         readonly float skill;
+        /// <summary>離れすぎないようにする場所(闘技場や部屋の真ん中)と、その広さ。</summary>
+        readonly Vector3 home;
+        readonly float room;
         float side = 1f, stuck, sideWait, aimError, aimWait;
         bool react = true, dodged;
         readonly System.Collections.Generic.List<Transform> circles = new();
         Vector3 last;
 
-        public Bot(PlayerCharacter player, Enemy enemy, ArenaTests.ScriptedInput input, float skill)
+        public Bot(PlayerCharacter player, Enemy enemy, ArenaTests.ScriptedInput input, float skill, Vector3 home = default, float room = 21f)
         {
+            this.home = home; this.room = room;
             this.player = player; this.enemy = enemy; this.input = input; this.skill = skill;
             enemy.Brain.Changed += state =>
             {
@@ -163,7 +167,7 @@ namespace SabiNoHate.Tests
 
         void ReturnToCenter(ref PlayerCommand c)
         {
-            if (Flat(player.transform.position).magnitude > 21f) Toward(ref c, Vector3.zero);
+            if (Flat(player.transform.position - home).magnitude > room) Toward(ref c, home);
         }
 
         void Toward(ref PlayerCommand c, Vector3 point)

@@ -7,6 +7,8 @@ namespace SabiNoHate
     public sealed class Loadout
     {
         public const int MaxLevel = 12;
+        public const float ScavengeSeconds = 5f;
+        float dry;
         const int BaseMedkits = 3;
 
         readonly WeaponItem[] weapons = new WeaponItem[2];
@@ -117,6 +119,17 @@ namespace SabiNoHate
         public void AddAmmo(float magazines)
         {
             foreach (var w in weapons) w?.Ammo.AddReserve((int)Math.Ceiling(w.Definition.magazine * magazines));
+        }
+
+        /// <summary>弾がまったくないまま時間がたつと、1弾倉だけ戻る。弾切れで勝ち目がなくなるのを防ぐ。戻ったら true。</summary>
+        public bool Scavenge(float seconds)
+        {
+            foreach (var w in weapons) if (w != null && w.Ammo.Magazine + w.Ammo.Reserve > 0) { dry = 0f; return false; }
+            dry += seconds;
+            if (dry < ScavengeSeconds) return false;
+            dry = 0f;
+            Weapon.Ammo.AddReserve(Weapon.Ammo.MagazineSize);
+            return true;
         }
 
         /// <summary>特殊効果は、手に持っていない方の武器の分も効く。</summary>

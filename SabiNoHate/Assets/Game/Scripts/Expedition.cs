@@ -21,6 +21,8 @@ namespace SabiNoHate
         [SerializeField] Chest[] chests;
         [SerializeField] Camp[] camps;
         [SerializeField] Transform[] supplyPoints;
+        [SerializeField] Vector2 mapCenter;
+        [SerializeField] float mapHalf = 80f;
 
         readonly List<Enemy> guardians = new();
         PlayerCharacter fallen;
@@ -28,6 +30,9 @@ namespace SabiNoHate
         Transform stormWall;
         float respawnLeft, stormTick;
 
+        /// <summary>地図に表示する範囲の中心と、その半分の幅。</summary>
+        public Vector2 MapCenter => mapCenter;
+        public float MapHalf => mapHalf;
         public StormPlan Storm { get; private set; }
         public float Time { get; private set; }
         public bool KingStage { get; private set; }
@@ -52,7 +57,9 @@ namespace SabiNoHate
         {
             current = this;
             KingElement = Pick(Elements.Real);
-            Storm = new StormPlan(Random.insideUnitCircle.normalized * 20f);
+            // 1回目の嵐は、どれかの拠点の方へ寄せて残す。どこが残るかは毎回変わる
+            Vector3 toward = Pick(sites).position;
+            Storm = new StormPlan(new Vector2(toward.x, toward.z).normalized * 24f, mapCenter);
         }
 
         void Start()
@@ -93,7 +100,7 @@ namespace SabiNoHate
             HurtOutside(dt);
 
             if (Crossed(before, StormPlan.FirstAt)) Announce("錆の嵐が動き出した", "地図の白い円の中へ急げ");
-            if (Crossed(before, StormPlan.SecondAt)) Announce("嵐が中央へ迫っている", "主との戦いに備えろ");
+            if (Crossed(before, StormPlan.SecondAt)) Announce("最後の嵐が迫っている", "主との戦いに備えろ");
             if (Crossed(before, SupplyAt) && Supply == null && !KingStage) DropSupply();
             if (Time >= StormPlan.SecondEnd && !KingStage) BeginKing();
 
@@ -153,7 +160,7 @@ namespace SabiNoHate
             }
             // 残りの守護者は、その分だけ強くなる。戦っている途中の相手は変えない
             foreach (var e in guardians) if (e.Alive && e.Brain.State == EnemyState.Idle && e.HealthRatio >= 1f) e.Setup(e.Element, Slain);
-            Announce("守護者を討伐した", guardians.Count > 0 ? $"残り {guardians.Count} 体 ― 大きな箱の鍵が開いた" : "中央の鐘を鳴らせば、主を呼び出せる");
+            Announce("守護者を討伐した", guardians.Count > 0 ? $"残り {guardians.Count} 体 ― 大きな箱の鍵が開いた" : "鐘を鳴らせば、主を呼び出せる");
         }
 
         void DropWeapon(Vector3 at, Rarity minimum, float bonus)
@@ -175,7 +182,7 @@ namespace SabiNoHate
 
         // ---- 主 ----
 
-        /// <summary>嵐が閉じたときか、中央の鐘を鳴らしたときに始まる。</summary>
+        /// <summary>嵐が閉じたときか、鐘を鳴らしたときに始まる。</summary>
         public void BeginKing()
         {
             if (KingStage) return;

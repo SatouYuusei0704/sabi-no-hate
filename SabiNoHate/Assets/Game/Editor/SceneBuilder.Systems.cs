@@ -9,10 +9,10 @@ namespace SabiNoHate.EditorTools
     /// <summary>プレイヤーと、進行・画面表示・効果の組み立て。</summary>
     public static partial class SceneBuilder
     {
-        static PlayerCharacter BuildPlayer(Vector3 at, WeaponDefinition firstWeapon)
+        static PlayerCharacter BuildPlayer(Vector3 at, float turn, WeaponDefinition firstWeapon, Mood mood)
         {
             var root = new GameObject("プレイヤー") { layer = Layers.Player };
-            root.transform.position = at;
+            root.transform.SetPositionAndRotation(at, Quaternion.Euler(0f, turn, 0f));
             var body = root.AddComponent<CharacterController>();
             body.radius = 0.35f;
             body.height = 1.8f;
@@ -28,7 +28,7 @@ namespace SabiNoHate.EditorTools
             view.farClipPlane = 230f;
             view.fieldOfView = 72f;
             view.clearFlags = CameraClearFlags.SolidColor;
-            view.backgroundColor = Haze;
+            view.backgroundColor = mood.Haze;
             view.gameObject.AddComponent<AudioListener>();
             var extra = view.GetUniversalAdditionalCameraData();
             extra.renderPostProcessing = true;
@@ -52,6 +52,19 @@ namespace SabiNoHate.EditorTools
             flash.range = 7f;
             flash.enabled = false;
 
+            if (mood.Lantern)
+            {
+                var lantern = new GameObject("携帯灯").AddComponent<Light>();
+                lantern.transform.SetParent(view.transform, false);
+                lantern.transform.localPosition = new Vector3(-0.25f, 0.1f, 0f);
+                lantern.type = LightType.Spot;
+                lantern.color = new Color(1f, 0.93f, 0.8f);
+                lantern.intensity = 55f;
+                lantern.range = 32f;
+                lantern.spotAngle = 78f;
+                lantern.innerSpotAngle = 30f;
+            }
+
             var player = root.AddComponent<PlayerCharacter>();
             root.AddComponent<LocalInput>();
             Set(player, ("weapon", firstWeapon), ("view", view), ("muzzleFlash", flash));
@@ -59,7 +72,40 @@ namespace SabiNoHate.EditorTools
             return player;
         }
 
-        static void BuildSystems(PlayerCharacter player, Places places, WeaponDefinition[] weapons)
+        /// <summary>両方のマップで使う、銃・敵・箱のひな形。</summary>
+        /// <remarks>新しいシーンを開くと読み込んだ物が片付けられるので、場所だけ覚えておき、使うたびに読み直す。</remarks>
+        sealed class Kit
+        {
+            readonly string[] weapons, displays, guardians;
+            readonly string king, pylon, supply;
+
+            public Kit(WeaponDefinition[] weapons, GameObject[] displays, Enemy[] guardians, Enemy king, Pylon pylon, Chest supply)
+            {
+                this.weapons = System.Array.ConvertAll(weapons, AssetDatabase.GetAssetPath);
+                this.displays = System.Array.ConvertAll(displays, AssetDatabase.GetAssetPath);
+                this.guardians = System.Array.ConvertAll(guardians, AssetDatabase.GetAssetPath);
+                this.king = AssetDatabase.GetAssetPath(king);
+                this.pylon = AssetDatabase.GetAssetPath(pylon);
+                this.supply = AssetDatabase.GetAssetPath(supply);
+            }
+
+            public WeaponDefinition[] Weapons => System.Array.ConvertAll(weapons, AssetDatabase.LoadAssetAtPath<WeaponDefinition>);
+            public Object[] Displays => System.Array.ConvertAll(displays, path => (Object)AssetDatabase.LoadAssetAtPath<GameObject>(path));
+            public Object[] Guardians => System.Array.ConvertAll(guardians, path => (Object)AssetDatabase.LoadAssetAtPath<Enemy>(path));
+            public Object King => AssetDatabase.LoadAssetAtPath<Enemy>(king);
+            public Object Pylon => AssetDatabase.LoadAssetAtPath<Pylon>(pylon);
+            public Object Supply => AssetDatabase.LoadAssetAtPath<Chest>(supply);
+        }
+
+        static Kit BuildKit()
+        {
+            var displays = new List<GameObject>();
+            foreach (WeaponKind kind in System.Enum.GetValues(typeof(WeaponKind))) displays.Add(SavePrefab(BuildGun(kind, false), "銃_" + kind).gameObject);
+            return new Kit(BuildWeapons(), displays.ToArray(), new[] { BuildRustEater(), BuildChimney(), BuildStalker() }, BuildKing(), BuildPylon(),
+                SavePrefab(BuildChest(null, Vector3.zero, 0f, true), "補給物資"));
+        }
+
+        static void BuildSystems(PlayerCharacter player, Places places, Kit kit)
         {
             var systems = new GameObject("ゲームの進行");
             var run = systems.AddComponent<Expedition>();
@@ -68,16 +114,16 @@ namespace SabiNoHate.EditorTools
             SetArray(run, "chests", places.Chests.ToArray());
             SetArray(run, "camps", places.Camps.ToArray());
             SetArray(run, "supplyPoints", places.SupplyPoints.ToArray());
+            SetValue(run, "mapCenter", p => p.vector2Value = places.Center);
+            SetValue(run, "mapHalf", p => p.floatValue = places.Half);
             Set(systems.AddComponent<GameFlow>(), ("player", player), ("expedition", run));
             systems.AddComponent<Sound>();
 
-            var displays = new List<Object>();
-            foreach (WeaponKind kind in System.Enum.GetValues(typeof(WeaponKind))) displays.Add(SavePrefab(BuildGun(kind, false), "銃_" + kind).gameObject);
             var catalog = systems.AddComponent<Catalog>();
-            SetArray(catalog, "weapons", weapons);
-            SetArray(catalog, "gunDisplays", displays.ToArray());
-            SetArray(catalog, "guardians", new Object[] { BuildRustEater(), BuildChimney(), BuildStalker() });
-            Set(catalog, ("king", BuildKing()), ("pylon", BuildPylon()), ("supplyChest", SavePrefab(BuildChest(null, Vector3.zero, 0f, true), "補給物資")),
+            SetArray(catalog, "weapons", kit.Weapons);
+            SetArray(catalog, "gunDisplays", kit.Displays);
+            SetArray(catalog, "guardians", kit.Guardians);
+            Set(catalog, ("king", kit.King), ("pylon", kit.Pylon), ("supplyChest", kit.Supply),
                 ("clearMaterial", Unlit("半透明", true)), ("solidMaterial", Unlit("光る色", false)));
 
             var hud = new GameObject("画面表示").AddComponent<Hud>();

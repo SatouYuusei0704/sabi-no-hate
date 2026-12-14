@@ -105,6 +105,7 @@ namespace SabiNoHate
             TickStatus(dt);
             Move(command, dt);
             UseItems(command, dt);
+            if (Alive && Loadout.Scavenge(dt)) Notice("落ちていた弾を拾った", Gold);
             Interact(command, dt);
             Shoot(command, dt);
             UpdateView(command, dt);

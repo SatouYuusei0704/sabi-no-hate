@@ -12,7 +12,7 @@ namespace SabiNoHate.EditorTools
         [MenuItem("錆の果て/Windows 用に書き出す")]
         public static void BuildWindows()
         {
-            var report = BuildPipeline.BuildPlayer(new[] { SceneBuilder.ScenePath }, Output, BuildTarget.StandaloneWindows64, BuildOptions.None);
+            var report = BuildPipeline.BuildPlayer(SceneBuilder.ScenePaths, Output, BuildTarget.StandaloneWindows64, BuildOptions.None);
             Debug.Log($"[Build] {report.summary.result} {report.summary.totalSize / 1048576} MB, エラー {report.summary.totalErrors}, {report.summary.totalTime.TotalSeconds:0} 秒");
             if (Application.isBatchMode && report.summary.result != BuildResult.Succeeded) EditorApplication.Exit(1);
         }

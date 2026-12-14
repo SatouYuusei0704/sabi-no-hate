@@ -473,6 +473,8 @@ namespace SabiNoHate
             {
                 Vector3 side = Quaternion.Euler(0f, start + 360f / move.count * i, 0f) * Vector3.forward * move.radius;
                 if (!NavMesh.SamplePosition(transform.position + side, out var spot, 6f, NavMesh.AllAreas)) continue;
+                // 壁の向こうには出さない。間に壁があれば、その手前に出す
+                if (NavMesh.SamplePosition(transform.position, out var here, 3f, NavMesh.AllAreas) && NavMesh.Raycast(here.position, spot.position, out var wall, NavMesh.AllAreas)) spot = wall;
                 var pylon = Instantiate(Catalog.Current.Pylon, Flat(spot.position), Quaternion.identity);
                 pylon.Setup(this, MaxHealth * 0.045f, Element);
                 pylons.Add(pylon);

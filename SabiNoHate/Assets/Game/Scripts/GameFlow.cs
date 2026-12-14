@@ -76,6 +76,7 @@ namespace SabiNoHate
             if (Phase is GamePhase.Won or GamePhase.Lost) return;
             Phase = phase;
             PhaseTime = 0f;
+            Options.BeforeStart = phase == GamePhase.Ready;
             Time.timeScale = phase is GamePhase.Ready or GamePhase.Paused ? 0f : 1f;
             if (phase == GamePhase.Playing)
             {

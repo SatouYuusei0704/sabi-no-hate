@@ -18,9 +18,8 @@ namespace SabiNoHate.EditorTools
     public static partial class SceneBuilder
     {
         const string Root = "Assets/Game", Generated = Root + "/Generated", Data = Root + "/Data", Prefabs = Root + "/Prefabs";
-        public const string ScenePath = Root + "/Scenes/Arena.unity";
+        public static readonly string[] ScenePaths = { Root + "/Scenes/Arena.unity", Root + "/Scenes/Dungeon.unity" };
 
-        static readonly Color Haze = new(0.8f, 0.69f, 0.55f);
         static readonly Dictionary<string, Material> materials = new();
         static readonly Dictionary<string, Mesh> meshes = new();
         static bool resetData;
@@ -28,7 +27,7 @@ namespace SabiNoHate.EditorTools
         [MenuItem("錆の果て/シーンを作り直す")]
         static void BuildFromMenu()
         {
-            if (EditorUtility.DisplayDialog("シーンを作り直す", "Arena シーンを最初から作り直します。シーンに手で加えた変更は消えます。", "作り直す", "やめる"))
+            if (EditorUtility.DisplayDialog("シーンを作り直す", "2つのマップのシーンを最初から作り直します。シーンに手で加えた変更は消えます。", "作り直す", "やめる"))
                 Build();
         }
 
@@ -54,19 +53,54 @@ namespace SabiNoHate.EditorTools
             AssetDatabase.Refresh();
             SetUpProject();
 
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            SetUpLight();
-            var weapons = BuildWeapons();
-            var places = BuildMap();
-            var player = BuildPlayer(new Vector3(0f, 0.05f, -66f), weapons[0]);
-            BuildSystems(player, places, weapons);
-            BakeNavigation(places.Root);
+            // ひな形は両方のマップで使うので、先に1度だけ作る
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            MapMaterials();
+            var kit = BuildKit();
+            BuildScene(ScenePaths[0], Wasteland, kit, BuildWasteland);
+            BuildScene(ScenePaths[1], Underground, kit, BuildDungeon);
 
-            EditorSceneManager.SaveScene(scene, ScenePath);
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+            EditorBuildSettings.scenes = System.Array.ConvertAll(ScenePaths, path => new EditorBuildSettingsScene(path, true));
             AssetDatabase.SaveAssets();
-            Debug.Log("[SceneBuilder] 完了: " + ScenePath);
+            Debug.Log("[SceneBuilder] 完了: " + string.Join(", ", ScenePaths));
         }
+
+        static void BuildScene(string path, Mood mood, Kit kit, System.Func<Places> build)
+        {
+            string name = Path.GetFileNameWithoutExtension(path);
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            materials.Clear();
+            meshes.Clear();
+            MapMaterials();
+            SetUpLight(mood, name);
+            var places = build();
+            foreach (Transform child in places.Root.GetComponentsInChildren<Transform>())
+                GameObjectUtility.SetStaticEditorFlags(child.gameObject, child.GetComponentInParent<Interactable>() ? 0 : StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic);
+            var player = BuildPlayer(places.Start, places.StartTurn, kit.Weapons[0], mood);
+            BuildSystems(player, places, kit);
+            BakeNavigation(places.Root, name);
+            EditorSceneManager.SaveScene(scene, path);
+            Debug.Log($"[SceneBuilder] {name}: 拠点 {places.Sites.Count}、箱 {places.Chests.Count}、補給所 {places.Camps.Count}、落下点 {places.SupplyPoints.Count}");
+        }
+
+        /// <summary>マップごとの光と空気。</summary>
+        sealed class Mood
+        {
+            public Color Haze, Sky, Equator, Ground;
+            public float Fog, Exposure;
+            public bool Sun, Lantern;
+        }
+
+        static readonly Mood Wasteland = new()
+        {
+            Haze = new(0.8f, 0.69f, 0.55f), Sky = new(0.74f, 0.74f, 0.8f), Equator = new(0.66f, 0.58f, 0.52f), Ground = new(0.42f, 0.35f, 0.29f),
+            Fog = 0.0085f, Exposure = 0.1f, Sun = true,
+        };
+        static readonly Mood Underground = new()
+        {
+            Haze = new(0.06f, 0.055f, 0.06f), Sky = new(0.2f, 0.21f, 0.25f), Equator = new(0.2f, 0.185f, 0.18f), Ground = new(0.13f, 0.11f, 0.1f),
+            Fog = 0.016f, Exposure = 0.25f, Lantern = true,
+        };
 
         // ---- プロジェクト設定 ----
 
@@ -93,36 +127,27 @@ namespace SabiNoHate.EditorTools
             AssetDatabase.SaveAssets();
         }
 
-        static void SetUpLight()
+        static void SetUpLight(Mood mood, string name)
         {
-            var sun = new GameObject("夕日").AddComponent<Light>();
-            sun.type = LightType.Directional;
-            sun.color = new Color(1f, 0.84f, 0.66f);
-            sun.intensity = 2.6f;
-            sun.shadows = LightShadows.Soft;
-            sun.shadowStrength = 0.85f;
-            sun.transform.rotation = Quaternion.Euler(28f, -52f, 0f);
-
-            var haze = Haze;
+            if (mood.Sun) BuildSun();
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.74f, 0.74f, 0.8f);
-            RenderSettings.ambientEquatorColor = new Color(0.66f, 0.58f, 0.52f);
-            RenderSettings.ambientGroundColor = new Color(0.42f, 0.35f, 0.29f);
-            RenderSettings.reflectionIntensity = 0.3f;
+            RenderSettings.ambientSkyColor = mood.Sky;
+            RenderSettings.ambientEquatorColor = mood.Equator;
+            RenderSettings.ambientGroundColor = mood.Ground;
+            RenderSettings.reflectionIntensity = mood.Sun ? 0.3f : 0.1f;
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogColor = haze;
-            RenderSettings.fogDensity = 0.0085f;
-            RenderSettings.sun = sun;
+            RenderSettings.fogColor = mood.Haze;
+            RenderSettings.fogDensity = mood.Fog;
 
-            var profile = Recreate<VolumeProfile>(Generated + "/ArenaVolume.asset");
+            var profile = Recreate<VolumeProfile>($"{Generated}/{name}Volume.asset");
             var tone = AddEffect<Tonemapping>(profile);
             tone.mode.Override(TonemappingMode.Neutral);
             var bloom = AddEffect<Bloom>(profile);
             bloom.threshold.Override(0.95f);
             bloom.intensity.Override(0.9f);
             var color = AddEffect<ColorAdjustments>(profile);
-            color.postExposure.Override(0.1f);
+            color.postExposure.Override(mood.Exposure);
             color.contrast.Override(10f);
             color.saturation.Override(-6f);
             var vignette = AddEffect<Vignette>(profile);
@@ -131,6 +156,18 @@ namespace SabiNoHate.EditorTools
             var volume = new GameObject("画面の色調").AddComponent<Volume>();
             volume.isGlobal = true;
             volume.sharedProfile = profile;
+        }
+
+        static void BuildSun()
+        {
+            var sun = new GameObject("夕日").AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.color = new Color(1f, 0.84f, 0.66f);
+            sun.intensity = 2.6f;
+            sun.shadows = LightShadows.Soft;
+            sun.shadowStrength = 0.85f;
+            sun.transform.rotation = Quaternion.Euler(28f, -52f, 0f);
+            RenderSettings.sun = sun;
         }
 
         static T AddEffect<T>(VolumeProfile profile) where T : VolumeComponent

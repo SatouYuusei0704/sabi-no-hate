@@ -319,6 +319,7 @@ namespace SabiNoHate
                 case GamePhase.Ready:
                     title.text = "錆の果て";
                     details.text = "守護者を狩って武器と力を集め、嵐が閉じた後に現れる「主」を倒せ\n"
+                        + $"<color=#B8AFA0>{Maps.Name} ― {Maps.About}</color>\n"
                         + $"今夜の主の弱点は {Tint(Elements.Color(Elements.WeaknessOf(run.KingElement)), Elements.Name(Elements.WeaknessOf(run.KingElement)))}\n\n"
                         + "地図の印    赤 守護者    黄 戦利品    緑 補給所    紫 主を呼ぶ鐘\n"
                         + "敵は炉心が弱点。攻撃の直前に炉心を撃つか、突進を壁にぶつけると大きく崩れる\n\n"
@@ -342,7 +343,7 @@ namespace SabiNoHate
         static string OptionRows()
         {
             var text = new StringBuilder("<color=#B8AFA0>設定    ↑ ↓ で選び、← → で変更</color>\n");
-            for (int i = 0; i < Options.Rows.Length; i++)
+            for (int i = Options.First; i < Options.Rows.Length; i++)
             {
                 string row = $"{Options.Rows[i].name}    ◀  {Options.Rows[i].value()}  ▶";
                 text.Append(i == Options.Selected ? Tint(Gold, row) : row).Append('\n');
@@ -353,7 +354,7 @@ namespace SabiNoHate
         string Result()
         {
             var kit = player.Loadout;
-            var text = new StringBuilder($"{(int)run.Time / 60}分{(int)run.Time % 60:00}秒    守護者 {run.Slain} 体    レベル {kit.Level}    倒れた回数 {run.Falls}\n難易度 {Difficulty.Current.Name}\n\n");
+            var text = new StringBuilder($"{(int)run.Time / 60}分{(int)run.Time % 60:00}秒    守護者 {run.Slain} 体    レベル {kit.Level}    倒れた回数 {run.Falls}\n{Maps.Name}    難易度 {Difficulty.Current.Name}\n\n");
             foreach (var w in kit.Weapons) if (w != null) text.Append(Tint(Rarities.Color(w.Rarity), w.Name)).Append("    ");
             text.Append('\n');
             foreach (var p in kit.Powers) text.Append("◆").Append(p.Name).Append("  ");

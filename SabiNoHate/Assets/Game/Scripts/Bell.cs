@@ -1,6 +1,6 @@
 namespace SabiNoHate
 {
-    /// <summary>中央の鐘。嵐を待たずに主を呼び出す。</summary>
+    /// <summary>鐘。嵐を待たずに主を呼び出す。</summary>
     public sealed class Bell : Interactable
     {
         public override float HoldSeconds => 1.2f;

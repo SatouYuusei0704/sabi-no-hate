@@ -204,6 +204,20 @@ namespace SabiNoHate.Tests
         }
 
         [Test]
+        public void 弾が全部なくなると_時間をおいて1弾倉だけ戻る()
+        {
+            var kit = new Loadout(new WeaponItem(Gun(), Rarity.Common, Element.None));
+            Assert.IsFalse(kit.Scavenge(100f), "弾がある間は戻らない");
+            var ammo = kit.Weapon.Ammo;
+            for (int i = 0; i < 100000 && ammo.Magazine + ammo.Reserve > 0; i++) { if (!ammo.TryFire()) ammo.TryReload(); ammo.Tick(0.1f); }
+            Assert.AreEqual(0, ammo.Magazine + ammo.Reserve);
+            Assert.IsFalse(kit.Scavenge(Loadout.ScavengeSeconds - 1f));
+            Assert.IsTrue(kit.Scavenge(1.1f));
+            Assert.AreEqual(ammo.MagazineSize, ammo.Reserve);
+            Assert.IsFalse(kit.Scavenge(100f));
+        }
+
+        [Test]
         public void 強化の候補は3つとも違い_選ぶと効く()
         {
             var kit = new Loadout(new WeaponItem(Gun(), Rarity.Common, Element.None));
