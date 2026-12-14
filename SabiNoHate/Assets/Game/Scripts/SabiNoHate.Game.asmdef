@@ -1,0 +1,1 @@
+{ "name": "SabiNoHate.Game", "rootNamespace": "SabiNoHate", "references": ["Unity.InputSystem", "UnityEngine.UI"], "autoReferenced": true }
